@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="tg">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ҳозирбуди кормандон — WebAuthn (Passkey)</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --card:#101a2f;
+      --card2:#0f1830;
+      --text:#e8eefc;
+      --muted:#a9b6d6;
+      --line:rgba(255,255,255,.10);
+      --accent:#6ee7ff;
+      --accent2:#a78bfa;
+      --good:#34d399;
+      --bad:#fb7185;
+      --warn:#fbbf24;
+      --shadow: 0 16px 40px rgba(0,0,0,.35);
+      --r:16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Helvetica Neue";
+      background: radial-gradient(1200px 800px at 15% 0%, rgba(110,231,255,.18), transparent 60%),
+                  radial-gradient(900px 700px at 95% 10%, rgba(167,139,250,.16), transparent 55%),
+                  linear-gradient(180deg, #070b14, #0b1220 60%, #070b14);
+      color:var(--text);
+      min-height:100vh;
+    }
+    a{color:inherit}
+    .wrap{max-width:1100px; margin:0 auto; padding:20px}
+    header{
+      display:flex; gap:14px; align-items:center; justify-content:space-between;
+      padding:14px 18px; border:1px solid var(--line); border-radius:20px;
+      background: rgba(16,26,47,.70); backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      position: sticky; top: 12px; z-index: 10;
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px;
+    }
+    .logo{
+      width:40px; height:40px; border-radius:14px;
+      background: linear-gradient(135deg, rgba(110,231,255,.9), rgba(167,139,250,.9));
+      box-shadow: 0 12px 30px rgba(110,231,255,.15);
+    }
+    .title{display:flex; flex-direction:column; line-height:1.1}
+    .title b{font-size:14px; letter-spacing:.2px}
+    .title span{font-size:12px; color:var(--muted)}
+    .top-actions{display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end}
+    .pill{
+      font-size:12px; color:var(--muted);
+      padding:8px 10px; border:1px solid var(--line); border-radius:999px;
+      background: rgba(255,255,255,.04);
+    }
+    .btn{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:14px;
+      cursor:pointer;
+      transition: transform .06s ease, background .2s ease, border-color .2s ease;
+      display:inline-flex; align-items:center; gap:8px;
+      user-select:none;
+    }
+    .btn:hover{background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.18)}
+    .btn:active{transform: translateY(1px)}
+    .btn.primary{
+      background: linear-gradient(135deg, rgba(110,231,255,.25), rgba(167,139,250,.25));
+      border-color: rgba(110,231,255,.25);
+    }
+    .btn.good{border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.12)}
+    .btn.bad{border-color: rgba(251,113,133,.35); background: rgba(251,113,133,.12)}
+    .btn.warn{border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.12)}
+    .btn:disabled{opacity:.55; cursor:not-allowed}
+    .grid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:16px;
+      margin-top:16px;
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns: 1fr}
+      header{position: static}
+    }
+    .card{
+      border:1px solid var(--line);
+      background: rgba(16,26,47,.55);
+      backdrop-filter: blur(10px);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+    h2{margin:0 0 8px 0; font-size:16px}
+    p{margin:8px 0; color:var(--muted); font-size:13px; line-height:1.45}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .col{display:flex; flex-direction:column; gap:8px}
+    .field{
+      display:flex; flex-direction:column; gap:6px;
+      min-width: 220px;
+      flex:1;
+    }
+    label{font-size:12px; color:var(--muted)}
+    input, select, textarea{
+      width:100%;
+      padding:11px 12px;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      color: var(--text);
+      outline:none;
+    }
+    input:focus, select:focus, textarea:focus{border-color: rgba(110,231,255,.35)}
+    .hr{height:1px; background: var(--line); margin:14px 0}
+    .list{display:flex; flex-direction:column; gap:10px; margin-top:10px}
+    .item{
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      border-radius: 16px;
+      padding:12px;
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+    }
+    .item strong{font-size:14px}
+    .item small{display:block; color:var(--muted); font-size:12px; margin-top:2px}
+    .mini{font-size:12px; color:var(--muted)}
+    .badge{
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      color: var(--muted);
+      white-space:nowrap;
+    }
+    .badge.good{border-color: rgba(52,211,153,.35); color: rgba(52,211,153,.95)}
+    .badge.bad{border-color: rgba(251,113,133,.35); color: rgba(251,113,133,.95)}
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size:12px;
+      padding:2px 6px;
+      border-radius:8px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      color:var(--muted);
+    }
+    .toast{
+      position: fixed;
+      bottom: 18px; left: 50%;
+      transform: translateX(-50%);
+      max-width: 900px;
+      width: calc(100% - 28px);
+      border:1px solid var(--line);
+      background: rgba(16,26,47,.85);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      display:none;
+      z-index: 50;
+    }
+    .toast.show{display:block}
+    .toast .trow{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
+    .toast b{font-size:13px}
+    .toast span{display:block; color:var(--muted); font-size:12px; margin-top:4px; line-height:1.35}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace}
+    .table{
+      width:100%;
+      border-collapse: collapse;
+      overflow:hidden;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.02);
+    }
+    .table th, .table td{
+      padding:10px 10px;
+      border-bottom:1px solid var(--line);
+      font-size:12px;
+      text-align:left;
+      vertical-align: top;
+    }
+    .table th{color:var(--muted); font-weight:600; background: rgba(255,255,255,.03)}
+    .table tr:last-child td{border-bottom:none}
+    .right{display:flex; gap:8px; align-items:center; justify-content:flex-end; flex-wrap:wrap}
+    .hidden{display:none !important}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="title">
+          <b>Ҳозирбуди кормандон</b>
+          <span class="mini">Single-file · GitHub Pages · WebAuthn (Passkey)</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="envPill" class="pill">Ҳолат: —</span>
+        <button id="btnLock" class="btn warn hidden" title="Баромадан">
+          🔒 Баромадан
+        </button>
+      </div>
+    </header>
+
+    <!-- LOGIN VIEW -->
+    <section id="viewLogin" class="grid" style="margin-top:16px">
+      <div class="card">
+        <h2>Даромадан бо изи ангушт (Passkey)</h2>
+        <p>
+          Барои истифодаи “изи ангушт”, аввал як маротиба <span class="kbd">Сабт</span> кунед.
+          Баъд аз он метавонед бо <span class="kbd">Даромадан</span> ворид шавед.
+        </p>
+
+        <div class="row" style="margin-top:10px">
+          <button id="btnEnroll" class="btn primary">🆔 Сабти изи ангушт (Passkey)</button>
+          <button id="btnLoginPasskey" class="btn good">✅ Даромадан бо изи ангушт</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <h2>Импорт/Экспорт (барои кӯчондан ба дастгоҳи дигар)</h2>
+        <p>Шумо метавонед маълумотро JSON содир кунед ва дар дигар дастгоҳ ворид кунед.</p>
+        <div class="row">
+          <button id="btnExportJSON_Login" class="btn">⬇️ Export JSON</button>
+          <label class="btn" style="cursor:pointer">
+            ⬆️ Import JSON
+            <input id="fileImport_Login" type="file" accept="application/json" style="display:none" />
+          </label>
+          <button id="btnResetAll" class="btn bad">🧨 Пок кардани ҳама маълумот</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <h2>Эзоҳ</h2>
+        <p>
+          WebAuthn дар GitHub Pages кор мекунад, чунки HTTPS аст.
+          Агар телефони шумо fingerprint дошта бошад — дар вақти воридшавӣ ҳамонро талаб мекунад.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>Маълумоти тез</h2>
+        <div class="list">
+          <div class="item">
+            <div>
+              <strong>Кормандон</strong>
+              <small id="statEmployees">—</small>
+            </div>
+            <span class="badge" id="badgeWebAuthn">WebAuthn: —</span>
+          </div>
+          <div class="item">
+            <div>
+              <strong>Сабтҳои ҳозирбуд</strong>
+              <small id="statRecords">—</small>
+            </div>
+            <span class="badge" id="badgePasskey">Passkey: —</span>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <h2>Чӣ тавр ба GitHub Pages гузоред</h2>
+        <p class="mini">
+          1) Репо созед → 2) ҳамин файли <span class="kbd">index.html</span>-ро гузоред →
+          3) Settings → Pages → Deploy from branch → main / root →
+          4) Линкро кушоед ва пасkey сабт кунед.
+        </p>
+      </div>
+    </section>
+
+    <!-- MAIN VIEW -->
+    <section id="viewMain" class="grid hidden" style="margin-top:16px">
+      <!-- Employees -->
+      <div class="card">
+        <h2>Рӯйхати кормандон</h2>
+        <p>Номро пахш кунед → барнома аз шумо “тасдиқ” мепурсад → баъд саҳифаи корманд кушода мешавад.</p>
+
+        <div class="row" style="margin-top:10px">
+          <div class="field" style="min-width:240px">
+            <label>Ҷустуҷӯ</label>
+            <input id="inpSearch" type="text" placeholder="Ном ё насаб..." />
+          </div>
+          <div class="field" style="min-width:220px">
+            <label>Ном</label>
+            <input id="inpFirst" type="text" placeholder="Масалан: Фарҳод" />
+          </div>
+          <div class="field" style="min-width:220px">
+            <label>Насаб</label>
+            <input id="inpLast" type="text" placeholder="Масалан: Саидов" />
+          </div>
+          <button id="btnAddEmployee" class="btn primary">➕ Илова</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="list" id="employeesList"></div>
+      </div>
+
+      <!-- Reports + Import/Export -->
+      <div class="card">
+        <h2>Ҳисобот (ҳафта / моҳ)</h2>
+        <p>Диапазон интихоб кунед → “Сохтан” → баъд метавонед CSV/JSON бароред.</p>
+
+        <div class="row" style="margin-top:10px">
+          <div class="field" style="min-width:220px">
+            <label>Намуд</label>
+            <select id="selReportType">
+              <option value="week">Ҳафта (7 рӯз)</option>
+              <option value="month">Моҳ (аз рӯйи интихоб)</option>
+              <option value="range">Диапазон (аз/то)</option>
+            </select>
+          </div>
+
+          <div class="field" style="min-width:220px">
+            <label>Моҳ (барои “Моҳ”)</label>
+            <input id="inpMonth" type="month" />
+          </div>
+
+          <div class="field" style="min-width:220px">
+            <label>Аз (барои “Диапазон”)</label>
+            <input id="inpFrom" type="date" />
+          </div>
+
+          <div class="field" style="min-width:220px">
+            <label>То (барои “Диапазон”)</label>
+            <input id="inpTo" type="date" />
+          </div>
+
+          <button id="btnBuildReport" class="btn good">📊 Сохтан</button>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button id="btnExportCSV" class="btn">⬇️ Export CSV (Excel)</button>
+          <button id="btnExportJSON" class="btn">⬇️ Export JSON</button>
+          <label class="btn" style="cursor:pointer">
+            ⬆️ Import JSON
+            <input id="fileImport" type="file" accept="application/json" style="display:none" />
+          </label>
+        </div>
+
+        <div class="hr"></div>
+
+        <div id="reportBox" class="col">
+          <div class="mini">Натиҷа ҳанӯз сохта нашудааст.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EMPLOYEE VIEW -->
+    <section id="viewEmployee" class="grid hidden" style="margin-top:16px">
+      <div class="card">
+        <h2 id="empTitle">Корманд</h2>
+        <p id="empSubtitle" class="mini">—</p>
+
+        <div class="row" style="margin-top:10px">
+          <div class="field" style="min-width:240px">
+            <label>Сана</label>
+            <input id="inpEmpDate" type="date" />
+          </div>
+
+          <div class="field" style="min-width:240px">
+            <label>Ҳолат</label>
+            <select id="selStatus">
+              <option value="present">Ҳозир ✅</option>
+              <option value="absent">Ғайб ❌</option>
+            </select>
+          </div>
+
+          <button id="btnSaveAttendance" class="btn primary">💾 Сабт</button>
+          <button id="btnBack" class="btn">⬅️ Ба рӯйхат</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <h2>Таърихча</h2>
+        <div id="historyList" class="list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Амалиёт</h2>
+        <p>Ин қисм барои тағйир додан ё нест кардани корманд аст.</p>
+
+        <div class="row" style="margin-top:10px">
+          <div class="field">
+            <label>Ном</label>
+            <input id="editFirst" type="text" />
+          </div>
+          <div class="field">
+            <label>Насаб</label>
+            <input id="editLast" type="text" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button id="btnUpdateEmployee" class="btn good">✏️ Таҳрир</button>
+          <button id="btnDeleteEmployee" class="btn bad">🗑️ Ҳазф</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <h2>Экспорт барои ҳамин корманд</h2>
+        <div class="row">
+          <button id="btnExportEmpJSON" class="btn">⬇️ JSON</button>
+          <button id="btnExportEmpCSV" class="btn">⬇️ CSV</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <h2>Тасдиқи амният</h2>
+        <p class="mini">
+          Барои кушодани ин саҳифа барнома аз шумо WebAuthn талаб кард.
+          Агар WebAuthn дастгирӣ нашавад, ин тарҳ кор намекунад (чароғак дар боло нишон медиҳад).
+        </p>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite">
+      <div class="trow">
+        <div>
+          <b id="toastTitle">—</b>
+          <span id="toastMsg">—</span>
+        </div>
+        <button class="btn" id="toastClose">✖</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // =========================
+  // Utilities
+  // =========================
+  const $ = (id) => document.getElementById(id);
+  const nowDate = () => new Date().toISOString().slice(0,10);
+
+  function toast(title, msg){
+    $("toastTitle").textContent = title;
+    $("toastMsg").textContent = msg || "";
+    $("toast").classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=> $("toast").classList.remove("show"), 5200);
+  }
+  $("toastClose").onclick = () => $("toast").classList.remove("show");
+
+  function bytesToBase64url(bytes){
+    let str = "";
+    bytes.forEach(b => str += String.fromCharCode(b));
+    const b64 = btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    return b64;
+  }
+  function base64urlToBytes(b64url){
+    const b64 = b64url.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64url.length + 3) % 4);
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  function randBytes(len=32){
+    const b = new Uint8Array(len);
+    crypto.getRandomValues(b);
+    return b;
+  }
+  function download(filename, content, mime){
+    const blob = new Blob([content], {type: mime || "application/octet-stream"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 500);
+  }
+
+  function csvEscape(v){
+    const s = String(v ?? "");
+    if (/[",\n]/.test(s)) return '"' + s.replace(/"/g,'""') + '"';
+    return s;
+  }
+
+  // =========================
+  // Storage Schema
+  // =========================
+  // state = {
+  //   employees: [{id, first, last, createdAt}],
+  //   attendance: { [employeeId]: { [YYYY-MM-DD]: {status, ts} } },
+  //   webauthn: { credentialIdB64url, userHandleB64url, rpId },
+  //   session: { authedUntilTs }
+  // }
+  const LS_KEY = "attendance_app_v1_singlefile";
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return defaultState();
+      const s = JSON.parse(raw);
+      return normalizeState(s);
+    }catch(e){
+      return defaultState();
+    }
+  }
+  function saveState(){
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+    updateStats();
+  }
+  function defaultState(){
+    return normalizeState({
+      employees: [],
+      attendance: {},
+      webauthn: null,
+      session: { authedUntilTs: 0 }
+    });
+  }
+  function normalizeState(s){
+    if (!s || typeof s !== "object") s = {};
+    if (!Array.isArray(s.employees)) s.employees = [];
+    if (!s.attendance || typeof s.attendance !== "object") s.attendance = {};
+    if (!s.session || typeof s.session !== "object") s.session = { authedUntilTs: 0 };
+    if (typeof s.session.authedUntilTs !== "number") s.session.authedUntilTs = 0;
+    if (s.webauthn && typeof s.webauthn !== "object") s.webauthn = null;
+    return s;
+  }
+
+  let state = loadState();
+
+  // =========================
+  // WebAuthn / Passkey (Client-only demo)
+  // =========================
+  function webauthnSupported(){
+    return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get);
+  }
+
+  async function enrollPasskey(){
+    if (!webauthnSupported()){
+      toast("WebAuthn нест", "Ин браузер/дастгоҳ WebAuthn-ро дастгирӣ намекунад.");
+      return;
+    }
+    try{
+      const rpId = location.hostname; // GitHub Pages: <user>.github.io
+      const userHandle = randBytes(32);
+      const challenge = randBytes(32);
+
+      const publicKey = {
+        rp: { name: "Ҳозирбуди кормандон", id: rpId },
+        user: {
+          id: userHandle,
+          name: "admin",
+          displayName: "Admin"
+        },
+        challenge,
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 },   // ES256
+          { type: "public-key", alg: -257 }  // RS256
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: "platform",
+          userVerification: "required",
+          residentKey: "preferred"
+        },
+        timeout: 60000,
+        attestation: "none"
+      };
+
+      const cred = await navigator.credentials.create({ publicKey });
+      if (!cred) throw new Error("Ягон credential барнагашт.");
+
+      const rawId = new Uint8Array(cred.rawId);
+      state.webauthn = {
+        credentialIdB64url: bytesToBase64url(rawId),
+        userHandleB64url: bytesToBase64url(userHandle),
+        rpId
+      };
+      saveState();
+      toast("Сабт шуд ✅", "Passkey (изи ангушт) сабт гардид. Акнун метавонед ворид шавед.");
+      updateBadges();
+    }catch(err){
+      console.error(err);
+      toast("Сабт нашуд", (err && err.message) ? err.message : "Хатогӣ рӯй дод.");
+    }
+  }
+
+  async function loginWithPasskey(){
+    if (!webauthnSupported()){
+      toast("WebAuthn нест", "Ин браузер/дастгоҳ WebAuthn-ро дастгирӣ намекунад.");
+      return false;
+    }
+    if (!state.webauthn || !state.webauthn.credentialIdB64url){
+      toast("Passkey нест", "Аввал 'Сабти изи ангушт (Passkey)'-ро иҷро кунед.");
+      return false;
+    }
+    try{
+      const rpId = state.webauthn.rpId || location.hostname;
+      const challenge = randBytes(32);
+
+      const allowId = base64urlToBytes(state.webauthn.credentialIdB64url);
+      const publicKey = {
+        challenge,
+        rpId,
+        allowCredentials: [{ type: "public-key", id: allowId }],
+        userVerification: "required",
+        timeout: 60000
+      };
+
+      const assertion = await navigator.credentials.get({ publicKey });
+      if (!assertion) throw new Error("Тасдиқ барнагашт.");
+
+      // Дар тарҳи бе-сервер мо имзоро серверӣ тафтиш карда наметавонем.
+      // Аммо худи муваффақ шудан ба navigator.credentials.get + userVerification
+      // одатан нишон медиҳад ки корбар бо биометрия/пин тасдиқ кард.
+      state.session.authedUntilTs = Date.now() + 15 * 60 * 1000; // 15 дақ иҷозат
+      saveState();
+      return true;
+    }catch(err){
+      console.error(err);
+      toast("Воридшавӣ нашуд", (err && err.message) ? err.message : "Хатогӣ рӯй дод.");
+      return false;
+    }
+  }
+
+  function isSessionAuthed(){
+    return Date.now() < (state.session.authedUntilTs || 0);
+  }
+
+  async function requireReAuth(reason){
+    // Барои кушодани саҳифаи корманд ё амалиёти ҳассос
+    if (isSessionAuthed()) return true;
+    toast("Тасдиқ лозим аст", reason || "Лутфан бо изи ангушт тасдиқ кунед.");
+    const ok = await loginWithPasskey();
+    if (!ok) return false;
+    toast("Тасдиқ шуд ✅", "Шумо иҷозат гирифтед (15 дақиқа).");
+    return true;
+  }
+
+  function logout(){
+    state.session.authedUntilTs = 0;
+    saveState();
+    showLogin();
+  }
+
+  // =========================
+  // App Views
+  // =========================
+  const viewLogin = $("viewLogin");
+  const viewMain = $("viewMain");
+  const viewEmployee = $("viewEmployee");
+  const btnLock = $("btnLock");
+
+  function setEnvPill(){
+    const https = location.protocol === "https:";
+    const host = location.hostname;
+    $("envPill").textContent = `HTTPS: ${https ? "ҳа" : "не"} · Host: ${host}`;
+  }
+
+  function showLogin(){
+    viewLogin.classList.remove("hidden");
+    viewMain.classList.add("hidden");
+    viewEmployee.classList.add("hidden");
+    btnLock.classList.add("hidden");
+  }
+  function showMain(){
+    viewLogin.classList.add("hidden");
+    viewMain.classList.remove("hidden");
+    viewEmployee.classList.add("hidden");
+    btnLock.classList.remove("hidden");
+    renderEmployees();
+    renderReportPlaceholder();
+  }
+  function showEmployee(){
+    viewLogin.classList.add("hidden");
+    viewMain.classList.add("hidden");
+    viewEmployee.classList.remove("hidden");
+    btnLock.classList.remove("hidden");
+  }
+
+  // =========================
+  // Employees CRUD
+  // =========================
+  function makeId(){
+    return "e_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16);
+  }
+  function fullName(emp){
+    return `${emp.first} ${emp.last}`.trim();
+  }
+
+  $("btnAddEmployee").onclick = () => {
+    const first = $("inpFirst").value.trim();
+    const last = $("inpLast").value.trim();
+    if (!first || !last){
+      toast("Маълумот намерасад", "Ном ва насабро пур кунед.");
+      return;
+    }
+    const emp = { id: makeId(), first, last, createdAt: Date.now() };
+    state.employees.push(emp);
+    state.attendance[emp.id] = state.attendance[emp.id] || {};
+    saveState();
+    $("inpFirst").value = "";
+    $("inpLast").value = "";
+    toast("Илова шуд ✅", `Корманд: ${fullName(emp)}`);
+    renderEmployees();
+  };
+
+  $("inpSearch").addEventListener("input", renderEmployees);
+
+  function renderEmployees(){
+    const q = $("inpSearch").value.trim().toLowerCase();
+    const list = $("employeesList");
+    list.innerHTML = "";
+
+    const emps = [...state.employees].sort((a,b)=> (a.last+a.first).localeCompare(b.last+b.first));
+    const filtered = q ? emps.filter(e => fullName(e).toLowerCase().includes(q)) : emps;
+
+    if (filtered.length === 0){
+      const empty = document.createElement("div");
+      empty.className = "mini";
+      empty.textContent = q ? "Ягон корманд мувофиқ ёфт нашуд." : "Ҳоло корманд нест. Аз боло илова кунед.";
+      list.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(emp => {
+      const recCount = state.attendance?.[emp.id] ? Object.keys(state.attendance[emp.id]).length : 0;
+      const todayRec = state.attendance?.[emp.id]?.[nowDate()];
+      const badge = todayRec ? (todayRec.status === "present" ? "good" : "bad") : "";
+      const badgeText = todayRec ? (todayRec.status === "present" ? "Имрӯз: Ҳозир" : "Имрӯз: Ғайб") : "Имрӯз: —";
+
+      const div = document.createElement("div");
+      div.className = "item";
+      div.innerHTML = `
+        <div>
+          <strong>${escapeHtml(fullName(emp))}</strong>
+          <small>Сабтҳо: ${recCount}</small>
+        </div>
+        <div class="right">
+          <span class="badge ${badge}">${badgeText}</span>
+          <button class="btn primary">Кушодан ➜</button>
+        </div>
+      `;
+      div.querySelector("button").onclick = async () => {
+        const ok = await requireReAuth("Барои кушодани саҳифаи корманд тасдиқ кунед (изи ангушт).");
+        if (!ok) return;
+        openEmployee(emp.id);
+      };
+      list.appendChild(div);
+    });
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, m => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[m]));
+  }
+
+  // =========================
+  // Employee Page
+  // =========================
+  let currentEmpId = null;
+
+  function openEmployee(empId){
+    const emp = state.employees.find(e => e.id === empId);
+    if (!emp){
+      toast("Хатогӣ", "Корманд ёфт нашуд.");
+      return;
+    }
+    currentEmpId = empId;
+    $("empTitle").textContent = fullName(emp);
+    $("empSubtitle").textContent = `ID: ${emp.id}`;
+    $("inpEmpDate").value = nowDate();
+
+    $("editFirst").value = emp.first;
+    $("editLast").value = emp.last;
+
+    renderEmpHistory();
+    showEmployee();
+  }
+
+  function setAttendance(empId, date, status){
+    state.attendance[empId] = state.attendance[empId] || {};
+    state.attendance[empId][date] = { status, ts: Date.now() };
+    saveState();
+  }
+
+  $("btnSaveAttendance").onclick = () => {
+    if (!currentEmpId) return;
+    const date = $("inpEmpDate").value;
+    const status = $("selStatus").value;
+    if (!date){
+      toast("Сана нест", "Санаро интихоб кунед.");
+      return;
+    }
+    setAttendance(currentEmpId, date, status);
+    toast("Сабт шуд ✅", `Сана: ${date} · Ҳолат: ${status === "present" ? "Ҳозир" : "Ғайб"}`);
+    renderEmpHistory();
+    renderEmployees();
+  };
+
+  $("btnBack").onclick = () => showMain();
+
+  function renderEmpHistory(){
+    const box = $("historyList");
+    box.innerHTML = "";
+    const empId = currentEmpId;
+    const recsObj = state.attendance?.[empId] || {};
+    const entries = Object.entries(recsObj)
+      .map(([date, v]) => ({date, ...v}))
+      .sort((a,b)=> b.date.localeCompare(a.date));
+
+    if (entries.length === 0){
+      const empty = document.createElement("div");
+      empty.className = "mini";
+      empty.textContent = "Ҳоло таърихча нест. Аз боло сабт кунед.";
+      box.appendChild(empty);
+      return;
+    }
+
+    entries.forEach(r => {
+      const isGood = r.status === "present";
+      const div = document.createElement("div");
+      div.className = "item";
+      const when = r.ts ? new Date(r.ts).toLocaleString() : "";
+      div.innerHTML = `
+        <div>
+          <strong>${r.date}</strong>
+          <small>Тағйир: ${escapeHtml(when)}</small>
+        </div>
+        <div class="right">
+          <span class="badge ${isGood ? "good" : "bad"}">${isGood ? "Ҳозир ✅" : "Ғайб ❌"}</span>
+          <button class="btn">Нест кардан</button>
+        </div>
+      `;
+      div.querySelector("button").onclick = () => {
+        if (confirm(`Сабти ${r.date}-ро нест мекунед?`)){
+          delete state.attendance[empId][r.date];
+          saveState();
+          renderEmpHistory();
+          renderEmployees();
+          toast("Нест шуд", `Сабти ${r.date} ҳазф гардид.`);
+        }
+      };
+      box.appendChild(div);
+    });
+  }
+
+  $("btnUpdateEmployee").onclick = () => {
+    if (!currentEmpId) return;
+    const emp = state.employees.find(e => e.id === currentEmpId);
+    if (!emp) return;
+
+    const first = $("editFirst").value.trim();
+    const last  = $("editLast").value.trim();
+    if (!first || !last){
+      toast("Маълумот намерасад", "Ном ва насабро пур кунед.");
+      return;
+    }
+    emp.first = first;
+    emp.last = last;
+    saveState();
+    $("empTitle").textContent = fullName(emp);
+    toast("Нав шуд ✅", "Маълумоти корманд нав гардид.");
+    renderEmployees();
+  };
+
+  $("btnDeleteEmployee").onclick = () => {
+    if (!currentEmpId) return;
+    const emp = state.employees.find(e => e.id === currentEmpId);
+    if (!emp) return;
+    if (!confirm(`Корманд "${fullName(emp)}" ва ҳамаи сабтҳояш ҳазф шавад?`)) return;
+
+    state.employees = state.employees.filter(e => e.id !== currentEmpId);
+    delete state.attendance[currentEmpId];
+    currentEmpId = null;
+    saveState();
+    toast("Ҳазф шуд", "Корманд ва сабтҳо ҳазф шуданд.");
+    showMain();
+  };
+
+  // =========================
+  // Reports
+  // =========================
+  function daterange(from, to){
+    const out = [];
+    const d1 = new Date(from);
+    const d2 = new Date(to);
+    if (isNaN(d1) || isNaN(d2)) return out;
+    if (d1 > d2) return out;
+    for (let d = new Date(d1); d <= d2; d.setDate(d.getDate()+1)){
+      out.push(d.toISOString().slice(0,10));
+    }
+    return out;
+  }
+
+  function weekRangeEndingToday(){
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - 6);
+    return [start.toISOString().slice(0,10), end.toISOString().slice(0,10)];
+  }
+
+  function monthRange(ym){ // "YYYY-MM"
+    const [y,m] = ym.split("-").map(Number);
+    if (!y || !m) return [null,null];
+    const start = new Date(y, m-1, 1);
+    const end = new Date(y, m, 0);
+    return [start.toISOString().slice(0,10), end.toISOString().slice(0,10)];
+  }
+
+  function renderReportPlaceholder(){
+    $("reportBox").innerHTML = `<div class="mini">Натиҷа ҳанӯз сохта нашудааст.</div>`;
+  }
+
+  let lastReport = null; // {dates, rows, csv}
+
+  $("btnBuildReport").onclick = () => {
+    const type = $("selReportType").value;
+
+    let from, to;
+    if (type === "week"){
+      [from, to] = weekRangeEndingToday();
+    } else if (type === "month"){
+      const ym = $("inpMonth").value || new Date().toISOString().slice(0,7);
+      $("inpMonth").value = ym;
+      [from, to] = monthRange(ym);
+    } else {
+      from = $("inpFrom").value;
+      to = $("inpTo").value;
+    }
+
+    if (!from || !to){
+      toast("Диапазон нодуруст", "Санаҳои дурустро интихоб кунед.");
+      return;
+    }
+    const dates = daterange(from, to);
+    if (dates.length === 0){
+      toast("Диапазон нодуруст", "Аз ≤ То бошад.");
+      return;
+    }
+
+    const emps = [...state.employees].sort((a,b)=> (a.last+a.first).localeCompare(b.last+b.first));
+    const table = [];
+    // header
+    const header = ["Корманд", ...dates];
+    table.push(header);
+
+    emps.forEach(emp => {
+      const row = [fullName(emp)];
+      dates.forEach(dt => {
+        const rec = state.attendance?.[emp.id]?.[dt];
+        if (!rec) row.push("");
+        else row.push(rec.status === "present" ? "Ҳозир" : "Ғайб");
+      });
+      table.push(row);
+    });
+
+    const csv = table.map(r => r.map(csvEscape).join(",")).join("\n");
+    lastReport = { from, to, dates, table, csv };
+
+    renderReportTable(lastReport);
+    toast("Ҳисобот сохта шуд ✅", `Аз ${from} то ${to} · Рӯзҳо: ${dates.length}`);
+  };
+
+  function renderReportTable(rep){
+    const box = $("reportBox");
+    const empsCount = state.employees.length;
+
+    let html = `
+      <div class="row" style="justify-content:space-between">
+        <div class="mini">Аз <span class="mono">${rep.from}</span> то <span class="mono">${rep.to}</span> · Кормандон: ${empsCount}</div>
+        <div class="mini">Холӣ = сабт нест</div>
+      </div>
+      <div style="overflow:auto; margin-top:10px; border-radius:14px">
+        <table class="table">
+          <thead>
+            <tr>
+              ${rep.table[0].map(h => `<th>${escapeHtml(h)}</th>`).join("")}
+            </tr>
+          </thead>
+          <tbody>
+            ${rep.table.slice(1).map(r => `
+              <tr>
+                ${r.map((c,idx)=> {
+                  if (idx === 0) return `<td><b>${escapeHtml(c)}</b></td>`;
+                  if (c === "Ҳозир") return `<td><span class="badge good">Ҳозир</span></td>`;
+                  if (c === "Ғайб") return `<td><span class="badge bad">Ғайб</span></td>`;
+                  return `<td></td>`;
+                }).join("")}
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+    box.innerHTML = html;
+  }
+
+  $("btnExportCSV").onclick = () => {
+    if (!lastReport){
+      toast("Аввал ҳисобот", "Аввал ҳисоботро “Сохтан” кунед.");
+      return;
+    }
+    const fn = `hisobot_${lastReport.from}_to_${lastReport.to}.csv`;
+    download(fn, lastReport.csv, "text/csv;charset=utf-8");
+  };
+
+  // =========================
+  // JSON Import / Export
+  // =========================
+  function exportAllJSON(){
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      data: state
+    };
+    download(`attendance_export_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload, null, 2), "application/json");
+  }
+
+  function importJSONText(text){
+    let obj;
+    try{ obj = JSON.parse(text); }
+    catch{ toast("JSON нодуруст", "Файли интихобшуда JSON-и дуруст нест."); return; }
+
+    // allow raw state or wrapped {data:state}
+    const incoming = obj && obj.data ? obj.data : obj;
+    const ns = normalizeState(incoming);
+
+    // basic shape check
+    if (!Array.isArray(ns.employees) || typeof ns.attendance !== "object"){
+      toast("Формат нодуруст", "Ин файл сохтори лозимиро надорад.");
+      return;
+    }
+
+    state = ns;
+    saveState();
+    updateBadges();
+    toast("Ворид шуд ✅", "Маълумот аз JSON барқарор гардид.");
+    if (isSessionAuthed()) showMain();
+    else showLogin();
+  }
+
+  $("btnExportJSON").onclick = exportAllJSON;
+  $("btnExportJSON_Login").onclick = exportAllJSON;
+
+  $("fileImport").addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    const text = await f.text();
+    importJSONText(text);
+  });
+  $("fileImport_Login").addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    const text = await f.text();
+    importJSONText(text);
+  });
+
+  $("btnResetAll").onclick = () => {
+    if (!confirm("Ҳама маълумот (кормандон, сабтҳо, passkey) пок шавад?")) return;
+    localStorage.removeItem(LS_KEY);
+    state = defaultState();
+    saveState();
+    updateBadges();
+    toast("Пок шуд", "Ҳама маълумот ҳазф гардид.");
+    showLogin();
+  };
+
+  // Export per employee
+  $("btnExportEmpJSON").onclick = () => {
+    if (!currentEmpId) return;
+    const emp = state.employees.find(e => e.id === currentEmpId);
+    if (!emp) return;
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      employee: emp,
+      attendance: state.attendance[currentEmpId] || {}
+    };
+    download(`employee_${emp.last}_${emp.first}.json`, JSON.stringify(payload, null, 2), "application/json");
+  };
+
+  $("btnExportEmpCSV").onclick = () => {
+    if (!currentEmpId) return;
+    const emp = state.employees.find(e => e.id === currentEmpId);
+    if (!emp) return;
+    const recs = state.attendance[currentEmpId] || {};
+    const rows = Object.entries(recs)
+      .map(([date, v]) => [date, v.status === "present" ? "Ҳозир" : "Ғайб", v.ts ? new Date(v.ts).toLocaleString() : ""])
+      .sort((a,b)=> a[0].localeCompare(b[0]));
+    const table = [["Сана","Ҳолат","Вақти тағйир"], ...rows];
+    const csv = table.map(r => r.map(csvEscape).join(",")).join("\n");
+    download(`employee_${emp.last}_${emp.first}.csv`, csv, "text/csv;charset=utf-8");
+  };
+
+  // =========================
+  // Header buttons
+  // =========================
+  btnLock.onclick = logout;
+
+  // =========================
+  // Login buttons
+  // =========================
+  $("btnEnroll").onclick = enrollPasskey;
+  $("btnLoginPasskey").onclick = async () => {
+    const ok = await loginWithPasskey();
+    if (ok){
+      toast("Хуш омадед ✅", "Шумо ворид шудед.");
+      showMain();
+    }
+  };
+
+  // =========================
+  // Badges / Stats
+  // =========================
+  function updateBadges(){
+    const w = webauthnSupported();
+    $("badgeWebAuthn").textContent = `WebAuthn: ${w ? "ҳа" : "не"}`;
+    $("badgeWebAuthn").className = "badge" + (w ? " good" : " bad");
+
+    const hasPasskey = !!(state.webauthn && state.webauthn.credentialIdB64url);
+    $("badgePasskey").textContent = `Passkey: ${hasPasskey ? "сабт шудааст" : "нест"}`;
+    $("badgePasskey").className = "badge" + (hasPasskey ? " good" : " warn");
+  }
+
+  function updateStats(){
+    $("statEmployees").textContent = `${state.employees.length} нафар`;
+    const totalRecs = Object.values(state.attendance || {}).reduce((sum, empObj) => sum + Object.keys(empObj||{}).length, 0);
+    $("statRecords").textContent = `${totalRecs} сабт`;
+  }
+
+  // =========================
+  // Init
+  // =========================
+  setEnvPill();
+  updateBadges();
+  updateStats();
+
+  // default inputs
+  $("inpMonth").value = new Date().toISOString().slice(0,7);
+  $("inpFrom").value = nowDate();
+  $("inpTo").value = nowDate();
+  $("inpEmpDate").value = nowDate();
+
+  // auto route
+  if (isSessionAuthed()){
+    showMain();
+  } else {
+    showLogin();
+  }
+
+  // helpful hint
+  if (!webauthnSupported()){
+    toast("Огоҳӣ", "Дар ин браузер WebAuthn нест. Барои “изи ангушт” Chrome/Edge/Safari-и нав истифода кунед.");
+  } else if (!location.protocol.startsWith("https") && location.hostname !== "localhost"){
+    toast("Огоҳӣ", "WebAuthn одатан HTTPS талаб мекунад. GitHub Pages (HTTPS) беҳтарин аст.");
+  }
+})();
+</script>
+</body>
+</html>
